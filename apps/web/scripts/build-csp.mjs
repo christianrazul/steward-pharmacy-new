@@ -11,7 +11,7 @@ nextEnv.loadEnvConfig(root);
 // Next loads the same production .env files before baking this URL into the export.
 const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 if (!apiUrl) throw new Error("NEXT_PUBLIC_API_URL is required to build the web CSP.");
-const relativeApi = /^\/(?![\/\\])/.test(apiUrl);
+const relativeApi = /^\/(?![/\\])/.test(apiUrl);
 const apiOrigin = relativeApi ? "" : new URL(apiUrl).origin;
 if (apiOrigin && !/^https?:\/\/(?:[\w.-]+|\[[a-f\d:]+\])(?::\d+)?$/i.test(apiOrigin)) {
   throw new Error("NEXT_PUBLIC_API_URL must use an HTTP(S) origin for the web CSP.");
