@@ -1,10 +1,12 @@
 // Serves the static export (apps/web/out) for end-to-end tests, the way Caddy
 // serves it in production: /path/ → /path/index.html, unknown paths → 404.html.
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("../out/", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../out/", import.meta.url));
+const policies = JSON.parse(readFileSync(new URL("../dist/web-csp.json", import.meta.url), "utf8"));
 const port = Number(process.env.PORT ?? 3100);
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -30,13 +32,17 @@ function resolve(urlPath) {
 }
 
 createServer((req, res) => {
-  const file = resolve(req.url ?? "/");
-  if (!file) {
-    res.writeHead(404, { "content-type": types[".html"] });
-    createReadStream(join(root, "404.html")).pipe(res);
-    return;
+  const found = resolve(req.url ?? "/");
+  const file = found ?? join(root, "404.html");
+  const type = extname(file);
+  const headers = { "content-type": types[type] ?? "application/octet-stream" };
+  if (type === ".html") {
+    const path = "/" + relative(root, file).split(sep).join("/");
+    const policy = policies[path];
+    if (!policy) throw new Error(`Missing generated CSP for ${path}`);
+    headers["content-security-policy"] = policy;
   }
-  res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" });
+  res.writeHead(found ? 200 : 404, headers);
   createReadStream(file).pipe(res);
 }).listen(port, () => {
   process.stdout.write(`Serving ${root} on http://localhost:${port}\n`);
