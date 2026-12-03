@@ -29,7 +29,7 @@ export default defineConfig({
       env: { PORT: String(API_PORT), WEB_ORIGIN: `http://localhost:${WEB_PORT}` },
     },
     {
-      command: "pnpm exec next build && node e2e/static-server.mjs",
+      command: "pnpm build && node e2e/static-server.mjs",
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
       timeout: 240_000,

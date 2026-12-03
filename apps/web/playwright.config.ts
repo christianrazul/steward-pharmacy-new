@@ -15,7 +15,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     // The production static export, as Caddy will serve it.
-    command: `pnpm exec next build && node e2e/static-server.mjs`,
+    command: "pnpm build && node e2e/static-server.mjs",
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
