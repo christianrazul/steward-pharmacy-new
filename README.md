@@ -97,6 +97,36 @@ Query hooks in `apps/web/src/data/hooks.ts`. There are three implementations:
 
 Demo accounts: `admin` / `admin` (super admin) and `cashier1` / `pos` (cashier at NCCC Market).
 
+## Web content security policy
+
+The static web build writes a per-page CSP to `apps/web/dist/web-csp.caddy`. Publish it
+with the matching `apps/web/out` export from the same build. Import it after Caddy rewrites
+the request to the exported file so the header uses that page's SHA-256 hashes. For a site
+with the export at `/srv/steward/web` and the generated include beside it, put this in the
+site block alongside the API proxy:
+
+```caddyfile
+root * /srv/steward/web
+handle {
+    route {
+        try_files {path}/index.html {path} =404
+        import /srv/steward/web-csp.caddy
+        file_server
+    }
+}
+handle_errors 404 {
+    route {
+        rewrite * /404.html
+        import /srv/steward/web-csp.caddy
+        file_server
+    }
+}
+```
+
+Use `NEXT_PUBLIC_API_URL=/api` for a same-origin API. A full API URL adds only that origin to
+`connect-src`. The Playwright web suites serve the same generated policies, including for
+the static 404.
+
 ## Desktop app
 
 `apps/desktop` is the Windows counter app: Electron loading the same static web build, with PGlite
